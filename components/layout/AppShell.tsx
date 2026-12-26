@@ -12,9 +12,11 @@ import {
   QrCode,
   Radio,
   Settings,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NotificationBellModal } from "@/components/notifications/NotificationBellModal";
 
 export interface ShellUser {
   id: string;
@@ -48,6 +50,17 @@ function getInitials(name: string): string {
     .join("");
 }
 
+function getPageLabel(pathname: string, isPharmacist: boolean): string {
+  if (pathname === "/dashboard") return "Patient Dashboard";
+  if (pathname.startsWith("/requests")) return "Live Pharmacy Responses";
+  if (pathname.startsWith("/reservations")) return "Pickup Pass";
+  if (pathname === "/pharmacy/dashboard") return "Incoming Medication Pings";
+  if (pathname.startsWith("/pharmacy/reservations")) return "Reserved Counter Orders";
+  if (pathname.startsWith("/notifications")) return "Notifications Center";
+  if (pathname.startsWith("/settings")) return "Account & App Settings";
+  return isPharmacist ? "Pharmacy Workspace" : "Patient Workspace";
+}
+
 export function AppShell({
   user,
   activeReservationId,
@@ -64,9 +77,11 @@ export function AppShell({
   const isPharmacist = user.role === "PHARMACIST";
 
   const patientLinks = [
-    { href: "/dashboard", label: "Home", icon: Home, match: "/dashboard" },
+    { href: "/dashboard", label: "Dashboard", icon: Home, match: "/dashboard" },
     {
-      href: latestRequestId ? `/requests/${latestRequestId}` : "/dashboard#active-requests",
+      href: latestRequestId
+        ? `/requests/${latestRequestId}`
+        : "/dashboard#active-requests",
       label: "Responses",
       icon: Sparkles,
       match: "/requests",
@@ -78,6 +93,12 @@ export function AppShell({
       label: "Pickup Pass",
       icon: QrCode,
       match: "/reservations",
+    },
+    {
+      href: "/notifications",
+      label: "Notifications",
+      icon: Bell,
+      match: "/notifications",
     },
     { href: "/settings", label: "Settings", icon: Settings, match: "/settings" },
   ];
@@ -95,6 +116,12 @@ export function AppShell({
       icon: ClipboardCheck,
       match: "/pharmacy/reservations",
     },
+    {
+      href: "/notifications",
+      label: "Notifications",
+      icon: Bell,
+      match: "/notifications",
+    },
     { href: "/settings", label: "Settings", icon: Settings, match: "/settings" },
   ];
 
@@ -102,7 +129,8 @@ export function AppShell({
 
   const isActive = (match: string) => {
     if (match === "/dashboard") return pathname === "/dashboard";
-    if (match === "/pharmacy/dashboard") return pathname === "/pharmacy/dashboard";
+    if (match === "/pharmacy/dashboard")
+      return pathname === "/pharmacy/dashboard";
     return pathname === match || pathname.startsWith(`${match}/`);
   };
 
@@ -143,108 +171,116 @@ export function AppShell({
     }
   }
 
+  const displayName = isPharmacist
+    ? user.pharmacyProfile?.pharmacyName || user.name
+    : user.name;
+
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-ink">
-      {/* Desktop & Mobile Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-6">
-            <Link
-              href={isPharmacist ? "/pharmacy/dashboard" : "/dashboard"}
-              className="flex items-center gap-2.5"
+    <div className="min-h-screen w-full overflow-x-hidden bg-surface text-ink lg:flex">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-68 xl:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-card lg:sticky lg:top-0 lg:h-screen">
+        {/* Brand Header */}
+        <div className="flex h-16 items-center justify-between border-b border-border px-5">
+          <Link
+            href={isPharmacist ? "/pharmacy/dashboard" : "/dashboard"}
+            className="flex items-center gap-2.5"
+          >
+            <Image
+              src="/images/medping-icon.png"
+              alt="PharmPing"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-lg object-contain"
+            />
+            <span className="font-display text-lg font-bold tracking-tight text-ink">
+              Pharm<span className="text-primary">Ping</span>
+            </span>
+          </Link>
+          <span className="rounded-full bg-mint-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+            {isPharmacist ? "Pharmacy" : "Patient"}
+          </span>
+        </div>
+
+        {/* Pharmacist Online Toggle inside Sidebar */}
+        {isPharmacist && (
+          <div className="border-b border-border px-4 py-3.5">
+            <button
+              type="button"
+              onClick={handleToggleOnline}
+              disabled={togglingOnline}
+              className={`flex w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all cursor-pointer ${
+                isOnline
+                  ? "border-[#B4E3D8] bg-mint-soft text-primary hover:bg-secondary-container"
+                  : "border-border bg-[#EDF2F0] text-muted hover:bg-[#E2EAE7]"
+              }`}
             >
-              <Image
-                src="/images/medping-icon.png"
-                alt="PharmPing"
-                width={32}
-                height={32}
-                className="h-8 w-8 rounded-lg object-contain"
-              />
-              <span className="font-display text-lg font-bold tracking-tight text-ink">
-                Pharm<span className="text-primary">Ping</span>
-              </span>
-              {isPharmacist && (
-                <span className="rounded-full bg-mint-soft px-2.5 py-0.5 text-xs font-semibold text-primary">
-                  Pharmacy
-                </span>
-              )}
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
-              {navItems.map((item) => {
-                const active = isActive(item.match);
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`relative px-3.5 py-5 text-sm font-medium transition-colors ${
-                      active
-                        ? "text-primary font-semibold"
-                        : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                    {active && (
-                      <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" />
-                    )}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {isPharmacist ? (
-              <button
-                type="button"
-                onClick={handleToggleOnline}
-                disabled={togglingOnline}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                  isOnline
-                    ? "border-[#B4E3D8] bg-mint-soft text-primary hover:bg-secondary-container"
-                    : "border-border bg-[#EDF2F0] text-muted hover:bg-[#E2EAE7]"
-                }`}
-              >
+              <span className="flex items-center gap-2">
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2.5 w-2.5 rounded-full ${
                     isOnline ? "bg-primary animate-pharmping-dot" : "bg-muted"
                   }`}
                 />
-                <span className="hidden sm:inline">
-                  {isOnline ? "Online · Accepting Requests" : "Offline · Paused"}
-                </span>
-                <span className="sm:hidden">{isOnline ? "Online" : "Offline"}</span>
-              </button>
-            ) : (
-              <Link
-                href="/settings#notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted transition-colors hover:border-primary/40 hover:text-primary"
-                aria-label="Notification Settings"
-              >
-                <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
-              </Link>
-            )}
+                {isOnline ? "Online · Live Pings" : "Offline · Paused"}
+              </span>
+              <span className="text-[11px] underline opacity-80">Toggle</span>
+            </button>
+          </div>
+        )}
 
+        {/* Vertical Navigation */}
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3.5 py-5" aria-label="Sidebar Navigation">
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Navigation
+          </p>
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.match);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                  active
+                    ? "bg-primary text-white shadow-xs font-semibold"
+                    : "text-muted hover:bg-surface hover:text-ink"
+                }`}
+              >
+                <Icon
+                  className={`h-4.5 w-4.5 shrink-0 ${
+                    active ? "text-white" : "text-muted"
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Verified Status Pill + User Footer */}
+        <div className="border-t border-border p-4 space-y-3">
+          {isPharmacist && user.pharmacyProfile?.isVerified && (
+            <div className="flex items-center gap-2 rounded-xl bg-mint-soft/70 px-3 py-2 text-[11px] font-semibold text-primary">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                Verified · #{user.pharmacyProfile.licenseId}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-surface p-2.5">
             <Link
               href="/settings"
-              className="hidden sm:flex items-center gap-2.5 rounded-full border border-border bg-surface px-2.5 py-1 pr-3.5 transition-colors hover:border-primary/40"
+              className="flex min-w-0 flex-1 items-center gap-2.5"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-mint-soft text-xs font-bold text-primary">
-                {getInitials(
-                  isPharmacist
-                    ? user.pharmacyProfile?.pharmacyName || user.name
-                    : user.name
-                )}
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint-soft text-xs font-bold text-primary">
+                {getInitials(displayName)}
               </span>
-              <span className="flex flex-col leading-tight">
-                <span className="text-xs font-semibold text-ink max-w-[140px] truncate">
-                  {isPharmacist
-                    ? user.pharmacyProfile?.pharmacyName || user.name
-                    : user.name}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-bold text-ink">
+                  {displayName}
                 </span>
-                <span className="text-[12px] text-muted">
-                  {isPharmacist ? "Pharmacist" : "Patient"}
+                <span className="block truncate text-[11px] text-muted">
+                  {user.email}
                 </span>
               </span>
             </Link>
@@ -252,29 +288,113 @@ export function AppShell({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted transition-colors hover:border-tertiary/40 hover:text-tertiary cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-muted transition-colors hover:border-tertiary/40 hover:text-tertiary cursor-pointer"
               title="Sign Out"
               aria-label="Sign Out"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
-        {children}
-      </main>
+      {/* Main Content Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile Top Bar (< lg) */}
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur lg:hidden">
+          <div className="flex h-15 items-center justify-between gap-2 px-4">
+            <Link
+              href={isPharmacist ? "/pharmacy/dashboard" : "/dashboard"}
+              className="flex min-w-0 items-center gap-2"
+            >
+              <Image
+                src="/images/medping-icon.png"
+                alt="PharmPing"
+                width={28}
+                height={28}
+                className="h-7 w-7 shrink-0 rounded-lg object-contain"
+              />
+              <span className="truncate font-display text-base font-bold tracking-tight text-ink">
+                Pharm<span className="text-primary">Ping</span>
+              </span>
+            </Link>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {isPharmacist && (
+                <button
+                  type="button"
+                  onClick={handleToggleOnline}
+                  disabled={togglingOnline}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    isOnline
+                      ? "border-[#B4E3D8] bg-mint-soft text-primary"
+                      : "border-border bg-[#EDF2F0] text-muted"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isOnline ? "bg-primary animate-pharmping-dot" : "bg-muted"
+                    }`}
+                  />
+                  {isOnline ? "Online" : "Offline"}
+                </button>
+              )}
+
+              <NotificationBellModal />
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-muted transition-colors hover:border-tertiary/40 hover:text-tertiary cursor-pointer"
+                title="Sign Out"
+                aria-label="Sign Out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Desktop Compact Utility Header (no top nav links — just context + Notification Preview Modal) */}
+        <div className="hidden lg:flex lg:h-16 lg:items-center lg:justify-between lg:border-b lg:border-border lg:bg-card/80 lg:px-8 lg:backdrop-blur lg:sticky lg:top-0 lg:z-20">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+              {isPharmacist ? "Dispensary Counter" : "Patient Hub"}
+            </span>
+            <span className="text-muted/40">/</span>
+            <span className="font-display text-sm font-bold text-ink">
+              {getPageLabel(pathname, isPharmacist)}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <NotificationBellModal />
+            <Link
+              href="/settings"
+              className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-primary/40"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-mint-soft text-[11px] font-bold text-primary">
+                {getInitials(displayName)}
+              </span>
+              <span className="max-w-[140px] truncate">{displayName}</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Page Body */}
+        <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+          {children}
+        </main>
+      </div>
 
       {/* Native-feeling Mobile PWA Bottom Navigation */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur lg:hidden"
         aria-label="Mobile Navigation"
       >
         <div
           className={`grid ${
-            navItems.length === 4 ? "grid-cols-4" : "grid-cols-3"
+            navItems.length === 5 ? "grid-cols-5" : "grid-cols-4"
           } px-1 py-1.5`}
         >
           {navItems.map((item) => {
@@ -284,12 +404,12 @@ export function AppShell({
               <Link
                 key={item.label}
                 href={item.href}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-medium transition-colors ${
+                className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium transition-colors ${
                   active ? "text-primary font-semibold" : "text-muted"
                 }`}
               >
-                <Icon className="h-5 w-5" />
-                <span className="truncate">{item.label}</span>
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="max-w-full truncate">{item.label}</span>
               </Link>
             );
           })}

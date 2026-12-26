@@ -61,13 +61,16 @@ export async function ServerAppShell({
 
 export function PageSkeleton() {
   return (
-    <div className="min-h-screen bg-surface">
-      <div className="h-16 border-b border-border bg-card" />
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
-          <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
+    <div className="min-h-screen bg-surface lg:flex">
+      <div className="hidden lg:block lg:w-68 lg:shrink-0 lg:border-r lg:border-border lg:bg-card" />
+      <div className="flex-1">
+        <div className="h-16 border-b border-border bg-card" />
+        <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+          <div className="h-44 animate-pulse rounded-3xl border border-border bg-card" />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
+            <div className="h-36 animate-pulse rounded-2xl border border-border bg-card" />
+          </div>
         </div>
       </div>
     </div>

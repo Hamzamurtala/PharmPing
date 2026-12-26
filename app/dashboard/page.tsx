@@ -14,7 +14,7 @@ export default function PatientDashboardPage() {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <ServerAppShell requiredRole="PATIENT">
-        {() => <PatientDashboardClient />}
+        {(user) => <PatientDashboardClient patientName={user.name} />}
       </ServerAppShell>
     </Suspense>
   );

@@ -114,6 +114,24 @@ export const updateProfileSchema = z.object({
   longitude: z.number().min(-180).max(180).optional().nullable(),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password."),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters.")
+      .max(100, "New password is too long."),
+    confirmPassword: z.string().min(1, "Please confirm your new password."),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "New passwords do not match.",
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    path: ["newPassword"],
+    message: "New password must be different from your current password.",
+  });
+
 export const updatePharmacyProfileSchema = z.object({
   pharmacyName: z.string().trim().min(2).max(140).optional(),
   address: z.string().trim().min(4).max(240).optional(),

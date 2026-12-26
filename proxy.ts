@@ -5,7 +5,7 @@ import { SESSION_COOKIE, verifySessionToken } from "./lib/auth";
 const AUTH_PAGES = ["/login", "/register"];
 const PATIENT_PREFIXES = ["/dashboard", "/requests"];
 const PHARMACIST_PREFIXES = ["/pharmacy"];
-const SHARED_PROTECTED_PREFIXES = ["/reservations", "/settings"];
+const SHARED_PROTECTED_PREFIXES = ["/reservations", "/settings", "/notifications"];
 
 function matchesPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some(
