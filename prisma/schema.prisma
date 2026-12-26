@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  PATIENT
+  PHARMACIST
+}
+
+enum MedRequestStatus {
+  OPEN
+  RESERVED
+  EXPIRED
+  CANCELLED
+}
+
+enum QuoteStatus {
+  AVAILABLE
+  OUT_OF_STOCK
+  LOCKED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+model User {
+  id               String           @id @default(cuid())
+  name             String
+  email            String           @unique
+  passwordHash     String
+  phone            String
+  role             Role             @default(PATIENT)
+  address          String           @default("")
+  latitude         Float?
+  longitude        Float?
+  pushSubscription Json?
+  createdAt        DateTime         @default(now())
+
+  pharmacyProfile  PharmacyProfile?
+  medRequests      MedRequest[]
+  reservations     Reservation[]
+}
+
+model PharmacyProfile {
+  id             String          @id @default(cuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacyName   String
+  licenseId      String          @unique
+  isVerified     Boolean         @default(true)
+  isOnline       Boolean         @default(true)
+  address        String
+  latitude       Float
+  longitude      Float
+  operatingHours String          @default("Mon-Sun 08:00-22:00")
+
+  quotes         PharmacyQuote[]
+  reservations   Reservation[]
+
+  @@index([isOnline, isVerified])
+}
+
+model MedRequest {
+  id              String           @id @default(cuid())
+  patientId       String
+  patient         User             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  drugName        String
+  dosage          String
+  quantity        Int
+  searchRadiusKm  Int              @default(5)
+  prescriptionUrl String?
+  status          MedRequestStatus @default(OPEN)
+  expiresAt       DateTime
+  createdAt       DateTime         @default(now())
+
+  quotes          PharmacyQuote[]
+  reservation     Reservation?
+
+  @@index([status, expiresAt])
+  @@index([patientId, createdAt])
+}
+
+model PharmacyQuote {
+  id               String          @id @default(cuid())
+  requestId        String
+  request          MedRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  pharmacyId       String
+  pharmacy         PharmacyProfile @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  price            Decimal         @db.Decimal(10, 2)
+  holdDurationMins Int             @default(120)
+  notes            String?
+  status           QuoteStatus
+  createdAt        DateTime        @default(now())
+
+  reservation      Reservation?
+
+  @@unique([requestId, pharmacyId])
+  @@index([requestId, status])
+}
+
+model Reservation {
+  id          String            @id @default(cuid())
+  requestId   String            @unique
+  request     MedRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quoteId     String            @unique
+  quote       PharmacyQuote     @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  pharmacyId  String
+  pharmacy    PharmacyProfile   @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  pickupCode  String            @unique
+  expiresAt   DateTime
+  status      ReservationStatus @default(ACTIVE)
+  completedAt DateTime?
+  createdAt   DateTime          @default(now())
+
+  @@index([pharmacyId, status])
+  @@index([patientId, status])
+}
