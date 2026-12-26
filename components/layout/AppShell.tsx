@@ -176,9 +176,9 @@ export function AppShell({
     : user.name;
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-surface text-ink lg:flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-68 xl:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-card lg:sticky lg:top-0 lg:h-screen">
+    <div className="min-h-screen w-full overflow-x-clip bg-surface text-ink">
+      {/* Desktop Left Sidebar — Fixed to viewport so only page content scrolls */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-68 xl:w-72 lg:flex-col lg:border-r lg:border-border lg:bg-card">
         {/* Brand Header */}
         <div className="flex h-16 items-center justify-between border-b border-border px-5">
           <Link
@@ -298,8 +298,8 @@ export function AppShell({
         </div>
       </aside>
 
-      {/* Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Main Content Column — offset by fixed desktop sidebar width */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-68 xl:pl-72">
         {/* Mobile Top Bar (< lg) */}
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur lg:hidden">
           <div className="flex h-15 items-center justify-between gap-2 px-4">

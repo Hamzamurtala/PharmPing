@@ -25,7 +25,7 @@ import { FaqAccordion } from "@/components/landing/FaqAccordion";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-surface text-ink">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-surface text-ink">
       <LandingNavbar />
       <PwaInstallModal />
 
